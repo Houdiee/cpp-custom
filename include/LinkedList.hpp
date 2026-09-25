@@ -1,7 +1,11 @@
-// TODO: Add Copy, Move constructor
 #ifndef LINKED_LIST_HPP
 #define LINKED_LIST_HPP
+
+#include <stdexcept>
+#include <string>
+
 template <typename T> class LinkedList;
+
 template <typename T> class Node {
   friend class LinkedList<T>;
 
@@ -30,6 +34,9 @@ private:
 
 public:
   LinkedList();
+  ~LinkedList();
+  LinkedList(const LinkedList<T> &other);
+  LinkedList<T> &operator=(const LinkedList<T> &other);
 
   Node<T> *getHead();
   Node<T> *getTail();
@@ -44,14 +51,59 @@ public:
   LinkedList<T> &removeAt(int index);
 
   unsigned int length();
-
-  ~LinkedList();
 };
+
+template <typename T> void LinkedList<T>::throwNegativeBounds(int index) {
+  throw std::out_of_range("Negative number " + std::to_string(index) + " is out of range");
+}
+
+template <typename T> void LinkedList<T>::throwBounds(int index) {
+  throw std::out_of_range("Index " + std::to_string(index) + " is out of range");
+}
+
+template <typename T> void LinkedList<T>::throwBounds(int index, int length) {
+  throw std::out_of_range("Index " + std::to_string(index) + " is out of range for length " + std::to_string(length));
+}
 
 template <typename T> LinkedList<T>::LinkedList() {
   head = nullptr;
   tail = nullptr;
   size = 0;
+}
+
+template <typename T> LinkedList<T>::~LinkedList() {
+  auto curr = this->head;
+  while (curr != nullptr) {
+    auto next = curr->next;
+    delete curr;
+    curr = next;
+  }
+}
+
+template <typename T> LinkedList<T>::LinkedList(const LinkedList<T> &other) {
+  head = nullptr;
+  tail = nullptr;
+  size = 0;
+  auto curr = other.head;
+  while (curr != nullptr) {
+    insertTail(curr->value);
+    curr = curr->next;
+  }
+}
+
+template <typename T> LinkedList<T> &LinkedList<T>::operator=(const LinkedList<T> &other) {
+  if (this == &other) {
+    return *this;
+  }
+  while (this->head != nullptr) {
+    removeHead();
+  }
+  auto curr = other.head;
+  while (curr != nullptr) {
+    insertTail(curr->value);
+    curr = curr->next;
+  }
+  return *this;
 }
 
 template <typename T> Node<T> *LinkedList<T>::getHead() { return this->head; }
@@ -62,18 +114,18 @@ template <typename T> Node<T> *LinkedList<T>::getIndex(int index) {
   if (index < 0) {
     throwNegativeBounds(index);
   }
-  if (this->head == nullptr) {
-    throwBounds(index);
+  if (this->head == nullptr || index >= (int)this->size) {
+    throwBounds(index, this->size);
   }
 
-  auto i = 0;
+  int i = 0;
   for (auto curr = this->head; curr != nullptr; curr = curr->next) {
     if (i == index) {
       return curr;
     }
     i++;
   }
-  throwBounds(index, i + 1);
+  throwBounds(index, this->size);
 }
 
 template <typename T> LinkedList<T> &LinkedList<T>::insertHead(T value) {
@@ -90,7 +142,7 @@ template <typename T> LinkedList<T> &LinkedList<T>::insertHead(T value) {
 }
 
 template <typename T> LinkedList<T> &LinkedList<T>::insertTail(T value) {
-  auto newNode = new Node(value);
+  auto newNode = new Node<T>(value);
 
   if (this->head == nullptr) {
     this->head = newNode;
@@ -109,22 +161,22 @@ template <typename T> LinkedList<T> &LinkedList<T>::insertAt(int index, T value)
   if (index < 0) {
     throwNegativeBounds(index);
   }
+  if (index > (int)this->size) {
+    throwBounds(index, this->size);
+  }
   if (index == 0) {
     return insertHead(value);
   }
-  if (index == this->size) {
+  if (index == (int)this->size) {
     return insertTail(value);
   }
 
   auto *curr = this->head;
   for (int i = 0; i < index - 1; i++) {
-    if (curr == nullptr || curr->next == nullptr) {
-      throwBounds(index, this->size);
-    }
     curr = curr->next;
   }
 
-  auto newNode = new Node(value);
+  auto newNode = new Node<T>(value);
   newNode->next = curr->next;
   curr->next = newNode;
   this->size++;
@@ -135,10 +187,13 @@ template <typename T> LinkedList<T> &LinkedList<T>::removeAt(int index) {
   if (index < 0) {
     throwNegativeBounds(index);
   }
+  if (index >= (int)this->size) {
+    throwBounds(index, this->size);
+  }
   if (index == 0) {
     return removeHead();
   }
-  if (index == this->size) {
+  if (index == (int)this->size - 1) {
     return removeTail();
   }
 
@@ -151,15 +206,12 @@ template <typename T> LinkedList<T> &LinkedList<T>::removeAt(int index) {
       curr->next = successorNode;
 
       this->size--;
-      if (successorNode == nullptr) {
-        this->tail = curr;
-      }
       return *this;
     }
     i++;
   }
 
-  throwBounds(i, i + 1);
+  throwBounds(index, this->size);
 }
 
 template <typename T> LinkedList<T> &LinkedList<T>::removeHead() {
@@ -203,26 +255,4 @@ template <typename T> LinkedList<T> &LinkedList<T>::removeTail() {
 }
 
 template <typename T> unsigned int LinkedList<T>::length() { return this->size; }
-
-template <typename T> LinkedList<T>::~LinkedList() {
-  auto curr = this->head;
-  while (curr != nullptr) {
-    auto next = curr->next;
-    delete curr;
-    curr = next;
-  }
-}
-
-#include <stdexcept>
-template <typename T> void throwNegativeBounds(int index) {
-  throw std::out_of_range("Negative number " + std::to_string(index) + " is out of range");
-}
-
-template <typename T> void throwBounds(int index) {
-  throw std::out_of_range("Index" + std::to_string(index) + " is out of range");
-}
-
-template <typename T> void throwBounds(int index, int length) {
-  throw std::out_of_range("Index" + std::to_string(index) + " is out of range for length " + std::to_string(length));
-}
 #endif
